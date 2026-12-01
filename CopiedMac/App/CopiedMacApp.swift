@@ -64,9 +64,6 @@ enum SharedData {
 struct CopiedMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
-    /// Controls MenuBarExtra popover visibility. `GlobalHotkeyManager`
-    /// toggles this binding so ⌃⇧C opens/closes the popover.
-    @State private var menuBarExtraIsPresented: Bool = false
 
     var body: some Scene {
         Window("Copied", id: "main") {
@@ -91,30 +88,6 @@ struct CopiedMacApp: App {
                 }
             }
         }
-
-        // MenuBarExtra hosts the popover as a full SwiftUI Scene. The
-        // scene body (including every `@Query` inside `PopoverView`) is
-        // alive for the app's lifetime, whether the popover is shown or
-        // not — which is what makes CKSyncEngine imports visibly
-        // update the popover in real time without requiring the user
-        // to open the main window. Pre-2025 this path was an
-        // NSPopover + NSHostingController built by `StatusBarController`;
-        // migrating to MenuBarExtra eliminated the @Query-not-observing
-        // dead time that manifested as "sync only works when I click
-        // the main window."
-        MenuBarExtra(isInserted: .constant(true)) {
-            PopoverView()
-                .environment(appDelegate.clipboardService)
-                .environment(appDelegate.pasteQueue)
-                .environment(appDelegate.appState)
-                .environment(appDelegate.syncMonitor)
-                .environment(SyncTicker.shared)
-                .frame(width: 400, height: 540)
-        } label: {
-            Image(systemName: "list.clipboard")
-        }
-        .menuBarExtraStyle(.window)
-        .modelContainer(SharedData.container)
 
         // Settings is served by SettingsWindowController (AppKit NSWindow), not by
         // SwiftUI's `Settings { }` scene — the scene's prefs-panel window snaps back
@@ -197,17 +170,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var didBecomeActiveObserver: NSObjectProtocol?
     private var didBecomeKeyWindowObserver: NSObjectProtocol?
     private var didWakeObserver: NSObjectProtocol?
-    /// Observer for the darwin notification posted by `GlobalHotkeyManager`
-    /// when ⌃⇧C fires. The handler programmatically clicks the
-    /// MenuBarExtra status-bar button, which opens the popover the
-    /// same code path a real click takes.
-    private var hotkeyToggleObserver: NSObjectProtocol?
-    /// NSEvent local monitor for right-click on the menu bar icon.
-    /// MenuBarExtra owns the status item and shows the popover on
-    /// left-click; we monitor right-click on its host window and
-    /// surface our own context menu (Settings / Open Main Window /
-    /// Quit) — the standard Mac convention for menu-bar utilities.
-    private var menuBarRightClickMonitor: Any?
+    private var statusBarPopover: StatusBarPopoverController?
+    private var popoverCloseObserver: NSObjectProtocol?
     private var syncBackstopTimer: Timer?
     private let syncBackstopFastInterval: TimeInterval = 5
     private let syncBackstopIdleInterval: TimeInterval = 30
@@ -318,11 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             Task.detached { await CopiedSyncEngine.shared.fetchChanges(source: "mac.didBecomeActive") }
         }
-        // 1b. Window-key transitions are the strongest concrete signal we
-        // have for MenuBarExtra visibility. `scenePhase` has proven too
-        // weak for the popover, but the hosting NSWindow becoming key is
-        // reliable and lines up with the "user opened a surface, sync it
-        // now" behavior we want.
+        // Refresh when either the main window or the popover becomes key.
         didBecomeKeyWindowObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.didBecomeKeyNotification,
             object: nil,
@@ -413,8 +373,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = PurchaseManager.shared
         #endif
 
-        // Menubar popover is now served by `MenuBarExtra` in
-        // `CopiedMacApp.body`. `StatusBarController` is deleted.
+        statusBarPopover = StatusBarPopoverController(
+            content: { [unowned self] in
+                AnyView(PopoverView(openMainWindow: { [weak self] in self?.rightClickMenuOpenMainWindow() })
+                    .environment(self.clipboardService)
+                    .environment(self.pasteQueue)
+                    .environment(self.appState)
+                    .environment(self.syncMonitor)
+                    .environment(SyncTicker.shared)
+                    .environment(\.scenePhase, .active)
+                    .modelContainer(SharedData.container))
+            },
+            onVisibilityChanged: { [weak self] visible in
+                self?.appState.popoverIsVisible = visible
+                self?.clipboardService.popoverIsActive = visible
+            },
+            onContextMenu: { [weak self] button in self?.showMenuBarRightClickMenu(from: button) }
+        )
 
         // Set up the Settings window (AppKit NSWindow hosting the SwiftUI SettingsView).
         // Materialized immediately so opening it on first click is instant.
@@ -427,51 +402,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
         }
 
-        // Register global hotkey (⌃⇧C). Posts a darwin notification
-        // that `CopiedMacApp` (which owns the MenuBarExtra's
-        // `isInserted` binding) observes — toggles popover visibility.
-        GlobalHotkeyManager.shared.register {
-            NotificationCenter.default.post(
-                name: Notification.Name("com.magneton.copied.toggleMenuBarPopover"),
-                object: nil
-            )
+        GlobalHotkeyManager.shared.register { [weak self] in
+            self?.statusBarPopover?.toggle()
         }
-
-        // Observe the hotkey notification and route it to the
-        // MenuBarExtra's underlying NSStatusBarButton. MenuBarExtra
-        // does not expose a programmatic "open popover" API, so we
-        // find the status item button in the app's window list and
-        // performClick on it — that drives the same code path as a
-        // real user click on the menu bar icon.
-        hotkeyToggleObserver = NotificationCenter.default.addObserver(
-            forName: Notification.Name("com.magneton.copied.toggleMenuBarPopover"),
+        popoverCloseObserver = NotificationCenter.default.addObserver(
+            forName: StatusBarPopoverController.closeNotification,
             object: nil,
             queue: .main
         ) { _ in
-            // Notification observer closure is Sendable, but toggleMenuBarPopover()
-            // is @MainActor. Hop explicitly to silence Swift 6 strict-concurrency
-            // warning (queue: .main already guarantees main thread, but the type
-            // checker doesn't know that).
-            Task { @MainActor in self.toggleMenuBarPopover() }
-        }
-
-        // Right-click on the menu bar icon → context menu.
-        // MenuBarExtra hosts the status item button in a window
-        // whose class name contains "StatusBar". A local NSEvent
-        // monitor sees right-click events targeting that window and
-        // shows our NSMenu instead of letting the click propagate
-        // (which would either no-op or open the regular popover).
-        menuBarRightClickMonitor = NSEvent.addLocalMonitorForEvents(matching: .rightMouseDown) { [weak self] event in
-            guard let self else { return event }
-            guard let button = self.findMenuBarExtraButton(),
-                  let buttonWindow = button.window,
-                  event.window === buttonWindow else {
-                return event
-            }
-            DispatchQueue.main.async {
-                self.showMenuBarRightClickMenu(from: button)
-            }
-            return nil
+            Task { @MainActor in self.statusBarPopover?.close() }
         }
 
         // Close main window unless configured to show
@@ -548,65 +487,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func application(_ application: NSApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
         NSLog("[CopiedMacApp] remote notification registration failed: \(error.localizedDescription)")
-    }
-
-    // MARK: - Hotkey → MenuBarExtra popover
-
-    /// Programmatically open / close the MenuBarExtra popover by
-    /// finding the underlying `NSStatusBarButton` in the app's
-    /// window list and calling `performClick(nil)`. This is the
-    /// only way to drive MenuBarExtra from a global hotkey —
-    /// SwiftUI does not expose a presentation binding for the
-    /// popover content. Walking `NSApp.windows` is stable across
-    /// macOS 14+ but uses a class-name match (`NSStatusBarWindow`)
-    /// to locate the status item's host window.
-    @MainActor
-    private func toggleMenuBarPopover() {
-        guard let button = findMenuBarExtraButton() else {
-            NSLog("[CopiedMacApp] hotkey: status bar button not found; popover will not toggle")
-            return
-        }
-        if NSApp.isActive {
-            // Already active — click goes straight through.
-            button.performClick(nil)
-        } else {
-            // NSApp.activate is async; if we performClick synchronously,
-            // the click reaches the button before the app/menu-bar
-            // context is active, which only activates the app and
-            // requires a second ⌃⇧C to actually open the popover.
-            // Defer the click one runloop tick so activation lands first.
-            NSApp.activate(ignoringOtherApps: true)
-            DispatchQueue.main.async {
-                button.performClick(nil)
-            }
-        }
-    }
-
-    @MainActor
-    private func findMenuBarExtraButton() -> NSStatusBarButton? {
-        for window in NSApp.windows {
-            let className = String(describing: type(of: window))
-            // MenuBarExtra hosts its status item inside a window whose
-            // class contains "StatusBar" (private). Filter to those
-            // before walking subviews to keep the search cheap.
-            guard className.contains("StatusBar") else { continue }
-            if let button = recursiveFindStatusBarButton(in: window.contentView) {
-                return button
-            }
-        }
-        return nil
-    }
-
-    @MainActor
-    private func recursiveFindStatusBarButton(in view: NSView?) -> NSStatusBarButton? {
-        guard let view else { return nil }
-        if let button = view as? NSStatusBarButton { return button }
-        for sub in view.subviews {
-            if let found = recursiveFindStatusBarButton(in: sub) {
-                return found
-            }
-        }
-        return nil
     }
 
     // MARK: - Menu bar right-click menu

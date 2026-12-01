@@ -280,6 +280,7 @@ struct MainWindowView: View {
             listFilterMenu
             contentFilterMenu
         }
+        .copiedCompactBackground()
 
         ToolbarItemGroup(placement: .primaryAction) {
             HStack(spacing: 4) {
@@ -296,7 +297,10 @@ struct MainWindowView: View {
             } label: {
                 Image(systemName: clipboardService.isMonitoring ? "pause.circle" : "play.circle")
             }
+            .copiedToolbarControl()
+            .help(clipboardService.isMonitoring ? "Pause Monitoring" : "Resume Monitoring")
         }
+        .copiedCompactBackground()
     }
 
     private var newListToolbarButton: some View {
@@ -307,6 +311,7 @@ struct MainWindowView: View {
             Label("New List", systemImage: "folder.badge.plus")
         }
         .help("New List")
+        .copiedToolbarControl()
     }
 
     private var listFilterMenu: some View {
@@ -338,6 +343,8 @@ struct MainWindowView: View {
             Image(systemName: listFilterIcon)
         }
         .help("Library Filter")
+        .menuStyle(.borderlessButton)
+        .controlSize(.small)
     }
 
     private var contentFilterMenu: some View {
@@ -369,6 +376,8 @@ struct MainWindowView: View {
                   : "line.3.horizontal.decrease.circle")
         }
         .help("Type Filter")
+        .menuStyle(.borderlessButton)
+        .controlSize(.small)
     }
 
     @ViewBuilder

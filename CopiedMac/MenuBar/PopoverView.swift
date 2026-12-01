@@ -9,6 +9,7 @@ private struct PopoverFilterSnapshot {
 }
 
 struct PopoverView: View {
+    var openMainWindow: (() -> Void)? = nil
     private let syncProfileLogger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "Copied",
         category: "SyncProfile"
@@ -278,9 +279,7 @@ struct PopoverView: View {
         .overlay { imagePreviewOverlay }
         .onAppear {
             syncProfileLogger.log("trigger popover.onAppear")
-            // Reset to top-of-list every time the popover reopens.
-            // scenePhase doesn't fire reliably for MenuBarExtra
-            // re-presentation, so do the reset here in onAppear too.
+            // A new hosting root is created on each presentation.
             searchFocused = true
             selectedIndex = 0
             visibleCount = pageSize
@@ -359,9 +358,8 @@ struct PopoverView: View {
             // Tighten/relax the pasteboard polling cadence — 500 ms while the
             // popover is in front, 1500 ms otherwise. Cuts idle CPU 3×.
             clipboardService.popoverIsActive = visible
-            // scenePhase doesn't fire reliably for MenuBarExtra .window —
-            // the popover-close purge is wired through
-            // NSWindow.didResignKeyNotification below.
+            // The AppKit controller owns presentation visibility; key-window
+            // changes below also purge transient content caches.
             guard visible else { return }
             searchFocused = true
             selectedIndex = 0
@@ -434,8 +432,7 @@ struct PopoverView: View {
             refreshFreshClippings(force: true)
         }
         // Drop in-memory caches when the popover loses key window status
-        // (popover dismissed). scenePhase inactive doesn't fire reliably for
-        // MenuBarExtra .window-style; this notification does. Beyond
+        // (popover dismissed). The hosting root has a fixed active phase. Beyond
         // thumbnails, roll back the shared mainContext so its row cache
         // (including any externalStorage blobs faulted in for image preview /
         // copy operations) is released — that row cache is the dominant
@@ -613,15 +610,12 @@ struct PopoverView: View {
     @ViewBuilder
     private var popoverGlobalMenuItems: some View {
         Button("Open Main Window") {
-            // Use dismissPopover (which calls window.close() directly
-            // on the MenuBarExtra window) instead of performClose —
-            // the latter beeps because the popover refuses
-            // responder-chain close requests. Defer openWindow to the
-            // next runloop tick so menu dismissal completes first.
+            // Finish menu dismissal before presenting the main window.
             dismissPopover()
             NSApp.activate(ignoringOtherApps: true)
             DispatchQueue.main.async {
-                openWindow(id: "main")
+                if let openMainWindow { openMainWindow() }
+                else { openWindow(id: "main") }
             }
         }
         Button("Settings…") {
@@ -1378,16 +1372,10 @@ struct PopoverView: View {
         }
     }
 
-    /// Close the MenuBarExtra popover from any responder context.
-    /// Routes through the existing toggle notification, whose handler
-    /// performClicks the NSStatusBarButton — that closes the popover
-    /// AND clears the button's highlight state. Closing the window
-    /// directly (e.g. window.close()) leaves the button stuck in its
-    /// "pressed" highlight because the system thinks the popover is
-    /// still associated with it.
+    /// Dismiss explicitly; a late Escape/copy event must never reopen a closed popup.
     private func dismissPopover() {
         NotificationCenter.default.post(
-            name: Notification.Name("com.magneton.copied.toggleMenuBarPopover"),
+            name: StatusBarPopoverController.closeNotification,
             object: nil
         )
     }

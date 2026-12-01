@@ -265,7 +265,7 @@ struct SettingsView: View {
                 Button("Delete All Clippings and iCloud Data…", role: .destructive) {
                     showDeleteAllConfirm = true
                 }
-                Text("Removes every clipping and list from this Mac, all paired devices via CloudKit, and both CKSyncEngine zones. Irreversible.")
+                Text("Permanently deletes all clippings and lists from this Mac and your synced devices. This cannot be undone.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -291,7 +291,7 @@ struct SettingsView: View {
             Button("Quit Copied") { NSApplication.shared.terminate(nil) }
             Button("OK", role: .cancel) {}
         } message: {
-            Text("All local data removed. CloudKit zones scheduled for deletion — iCloud storage will reflect the drop within ~15 minutes. Quit and relaunch to start fresh.")
+            Text("Your data has been deleted from this Mac. Changes will appear on your other devices when they next sync. Quit and reopen Copied to start fresh.")
         }
     }
 

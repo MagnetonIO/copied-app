@@ -58,7 +58,7 @@ struct GeneralSettingsView: View {
         } header: {
             Text("Danger Zone")
         } footer: {
-            Text("Removes every clipping and list from this iPhone, all paired devices via CloudKit, and the Copied iCloud zone. Irreversible.")
+            Text("Permanently deletes all clippings and lists from this device and your synced devices. This cannot be undone.")
         }
     }
 
@@ -105,7 +105,7 @@ struct GeneralSettingsView: View {
             }
             Button("OK", role: .cancel) {}
         } message: {
-            Text("All local data removed. CloudKit zones scheduled for deletion — iCloud storage will reflect the drop within ~15 minutes. Quit and relaunch for a clean slate.")
+            Text("Your data has been deleted from this device. Changes will appear on your other devices when they next sync. Quit and reopen Copied to start fresh.")
         }
     }
 }

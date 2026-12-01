@@ -260,6 +260,19 @@ public struct ClippingDetail: View {
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
+        #if os(macOS)
+        if #available(macOS 26.0, *) {
+            toolbarButtons.sharedBackgroundVisibility(.hidden)
+        } else {
+            toolbarButtons
+        }
+        #else
+        toolbarButtons
+        #endif
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarButtons: some ToolbarContent {
         ToolbarItemGroup {
             if clipping.text != nil {
                 #if canImport(AppKit)
@@ -275,6 +288,9 @@ public struct ClippingDetail: View {
                 } label: {
                     Label("Copy As…", systemImage: "doc.on.doc")
                 }
+                .menuStyle(.borderlessButton)
+                .controlSize(.small)
+                .help("Copy As")
                 #endif
             }
 
@@ -284,6 +300,8 @@ public struct ClippingDetail: View {
             } label: {
                 Image(systemName: clipping.isFavorite ? "star.fill" : "star")
             }
+            .copiedToolbarControl()
+            .help(clipping.isFavorite ? "Remove Favorite" : "Favorite")
 
             Button {
                 clipping.isPinned.toggle()
@@ -291,6 +309,8 @@ public struct ClippingDetail: View {
             } label: {
                 Image(systemName: clipping.isPinned ? "pin.fill" : "pin")
             }
+            .copiedToolbarControl()
+            .help(clipping.isPinned ? "Unpin" : "Pin")
 
             Button(role: .destructive) {
                 // Set deleteDate, persist the change, and pop the detail
@@ -304,6 +324,8 @@ public struct ClippingDetail: View {
             } label: {
                 Image(systemName: "trash")
             }
+            .copiedToolbarControl()
+            .help("Move to Trash")
         }
     }
 }
