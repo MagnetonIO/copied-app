@@ -1,15 +1,21 @@
-Copied is a fast, menu-bar clipboard manager for macOS.
+Copied is a clipboard manager for Mac that keeps the things you copy easy to find and use again. Save clipboard history, search earlier copies, and organize useful snippets without interrupting your work.
 
-Every copy you make — text, images, files, code snippets, links — is saved automatically and searchable from a single keyboard shortcut. Pin your favorites, organize with lists, and paste rich content back with full fidelity.
+FIND AN EARLIER COPY
+Keep text, links, images, files, and code snippets in one searchable history. Filter by content type, find what you need, and copy it again instead of going back to the original app.
 
-FEATURES
-• Fast menu bar popover with keyboard-first navigation
-• Full-text search, including rich text and HTML bodies
-• Smart content detection for links, code, images, and files
-• Rich Copy As: write the exact pasteboard types your target app expects
-• copied:// URL scheme for automation
-• Automatic tracking-parameter stripping on copied URLs
-• Favorites and trash with time-based retention
-• Optional iCloud sync (in-app purchase) to keep your clipboard in sync across Macs
+KEEP USEFUL CLIPPINGS CLOSE
+Pin frequently used items, mark favorites, and create lists for projects, research, writing, and reusable snippets.
 
-Designed for writers, developers, and anyone who lives on the clipboard.
+WORK FROM THE MENU BAR
+Open Copied with a keyboard shortcut, search your history, and navigate clippings with the keyboard. Use the main window when you want more space to browse and organize.
+
+CHOOSE HOW YOU COPY
+Copy text without formatting or use Copy As to choose another supported format. Copied recognizes links, code, rich text, and images, and can remove common tracking parameters from copied links.
+
+CONTROL YOUR HISTORY
+Set history and retention limits, exclude apps from capture, and pause monitoring whenever you need to. Deleted clippings go to Trash before automatic cleanup.
+
+OPTIONAL SYNC
+Optional iCloud sync is available as an in-app purchase to keep your clippings in sync across Macs.
+
+Built for writers, developers, researchers, and anyone who copies more than one thing at a time.

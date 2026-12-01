@@ -1,2 +1,3 @@
-Fixed a crash that could occur during iCloud sync.
-Improved keyboard scrolling when navigating long clipping lists with the Up and Down arrow keys.
+Fixed Control+Shift+C popup presentation on macOS 27.
+Restored compact toolbar controls without oversized glass backgrounds.
+Simplified deletion warnings while keeping the warning about synced devices and permanent deletion.

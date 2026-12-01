@@ -1,18 +1,21 @@
-Copied is a fast, iCloud-synced clipboard manager for iPhone, iPad, and Mac.
+Copied is a clipboard manager for iPhone and iPad that keeps useful text, links, images, and code snippets easy to find and use again. Save clippings, search your history, and organize your favorites into lists.
 
-Save anything you copy — text, links, images, code snippets — and have it instantly available on every device signed into your iCloud account. Capture from any app via the Share Extension or the one-tap Copied Clipper action, search your full history, pin favorites, and paste back with full fidelity.
+SAVE FROM THE SHARE SHEET
+Send supported content to Copied from another app using the share extension or Copied Clipper action. You can also save your current clipboard from within Copied. Capture depends on the content and sharing options provided by the source app.
 
-FEATURES
-• Share Extension — "Save to Copied" from any app
-• Action Extension — one-tap Copied Clipper for fast capture
-• Full-text search across text, rich text, and HTML
-• Smart content detection for links, code, images, and files
-• Code language detection (25+ languages)
-• Favorites and trash with time-based retention
-• iCloud Sync keeps your clipboard in sync across all your iPhones, iPads, and Macs
-• Lists for organizing clippings
-• Privacy-first: your data stays in your own iCloud account; never our servers
+FIND WHAT YOU SAVED
+Search your clipping history and filter by content type. Find a link, recover a useful snippet, or copy saved text again without searching through the original app.
 
-Designed for writers, developers, and anyone who lives on the clipboard.
+ORGANIZE YOUR CLIPPINGS
+Pin frequently used items, mark favorites, and create lists for research, writing, projects, and reusable snippets. Browse your lists and clippings on iPhone or in the iPad sidebar.
 
-Companion to Copied for Mac (sold separately on the Mac App Store).
+REUSE TEXT AND RICH CONTENT
+Keep plain text, rich text, links, images, and code snippets together. Copied recognizes different content types so you can browse and reuse what matters.
+
+CONTROL YOUR HISTORY
+Choose history and retention limits, manage Trash, and keep the clippings you need.
+
+OPTIONAL SYNC
+A one-time in-app purchase unlocks synchronization of your Copied clippings and lists through your iCloud account across supported devices, including Copied for Mac. You can use Copied locally without purchasing sync. iCloud storage limits are determined by your Apple account; the purchase does not include additional storage.
+
+Built for writers, developers, researchers, and anyone who wants useful copies close at hand.

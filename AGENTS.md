@@ -25,7 +25,7 @@ GitHub release publishing uses the authenticated `gh` CLI and the release repo
 
 Keep the marketing version and build number aligned across `CopiedMac`,
 `CopiedMacDirect`, `CopiedIOS`, `CopiedShareExtension`, and
-`CopiedClipperExtension`. The aligned source version is currently `1.3.4 (20)`.
+`CopiedClipperExtension`. The aligned source version is currently `1.3.5 (21)`.
 Do not reset the shared build counter to 1 for a new marketing version: Mac
 App Store build numbers must keep increasing across marketing versions.
 

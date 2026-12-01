@@ -1,1 +1,1 @@
-clipboard,manager,copy,paste,history,menubar,productivity,pasteboard,snippets,utility
+copy,paste,pasteboard,menu,bar,text,image,link,search,favorites,pin,markdown,html,organize

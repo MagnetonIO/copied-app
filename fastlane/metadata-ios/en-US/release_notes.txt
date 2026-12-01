@@ -1,8 +1,3 @@
-First iOS release of Copied.
-
-• Capture clippings from any app via Share Extension and Copied Clipper action
-• iCloud Sync — your clipboard history follows you to every iPhone, iPad, and Mac
-• Full-text search across text, rich text, and HTML
-• Smart code language detection (25+ languages)
-• Favorites, trash, and lists for organizing clippings
-• Companion to Copied for Mac
+Improved the Copied Clipper action icon in the iOS share sheet.
+Simplified deletion warnings while keeping the warning about synced devices and permanent deletion.
+Includes the clipboard synchronization crash fix from the previous beta.
